@@ -47,7 +47,8 @@ LINE = "I asked for a quiet day to focus, so my calendar blocked out an hour and
 
 
 def validate(line: str) -> None:
-    """Enforce the competition gate: 1-280 chars, one line, no control
+    """Enforce the competition gate: 1-280 chars, one line (no \n, \r,
+    or Unicode line/paragraph separators U+2028/U+2029), no control
     characters (including DEL, U+007F, which ord() < 32 alone would
     miss), not only whitespace, and no leading/trailing whitespace
     (stray spaces would silently change the scored text). This is
@@ -63,9 +64,14 @@ def validate(line: str) -> None:
         f"gate violation: line is {len(line)} chars, outside the "
         f"{MIN_LEN}-{MAX_LEN} char gate"
     )
-    assert "\n" not in line and "\r" not in line, (
-        "gate violation: line must be a single line (no newline or carriage return)"
-    )
+    # \n and \r are the obvious line breaks, but U+2028/U+2029 are
+    # line/paragraph separators too — a scorer splitting on them
+    # would read two lines from one "line".
+    for sep in ("\n", "\r", "\u2028", "\u2029"):
+        assert sep not in line, (
+            "gate violation: line must be a single line "
+            f"(no {sep!r} / U+{ord(sep):04X})"
+        )
     bad = [(i, c) for i, c in enumerate(line) if ord(c) < 32 or ord(c) == 127]
     assert not bad, (
         "gate violation: line must not contain control chars; "
