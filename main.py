@@ -48,11 +48,13 @@ LINE = "I asked for a quiet day to focus, so my calendar blocked out an hour and
 
 def validate(line: str) -> None:
     """Enforce the competition gate: 1-280 chars, one line, no control
-    characters, not only whitespace, and no leading/trailing
-    whitespace (stray spaces would silently change the scored text).
-    Each failure names the exact gate rule violated, so a bad line
-    fails loudly here instead of silently producing a rejected
-    entry file."""
+    characters (including DEL, U+007F, which ord() < 32 alone would
+    miss), not only whitespace, and no leading/trailing whitespace
+    (stray spaces would silently change the scored text). This is
+    the only check between the locked LINE and the scored file, so
+    each failure names the exact gate rule violated and the position
+    of the offending character — a bad line fails loudly here instead
+    of silently producing a rejected entry file."""
     assert line.strip(), "gate violation: line must not be empty or only whitespace"
     assert line == line.strip(), (
         "gate violation: line must not have leading or trailing whitespace"
@@ -64,9 +66,10 @@ def validate(line: str) -> None:
     assert "\n" not in line and "\r" not in line, (
         "gate violation: line must be a single line (no newline or carriage return)"
     )
-    bad = [c for c in line if ord(c) < 32]
+    bad = [(i, c) for i, c in enumerate(line) if ord(c) < 32 or ord(c) == 127]
     assert not bad, (
-        f"gate violation: line must not contain control chars; found {bad!r}"
+        "gate violation: line must not contain control chars; "
+        f"first at index {bad[0][0]}: {bad[0][1]!r} (U+{ord(bad[0][1]):04X})"
     )
 
 
